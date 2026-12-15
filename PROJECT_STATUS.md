@@ -1,10 +1,16 @@
 # Skillora project status
 
-**Phase 2 finalized · December 14, 2026.** Hosted integration is configured for development. Two live checks remain below. No deployment, payments or Phase 3 work.
+**Phase 2 finalized · December 14, 2026.** Phase 3 has not started.
 
-## Vercel staging
+## Vercel deployment
 
-Ready for manual import from `main` with the native Next.js defaults. `npm run build` passed on Node 24.19.0. Set `SUPABASE_URL` (HTTPS) and `SUPABASE_PUBLISHABLE_KEY`. Leave `SKILLORA_DEMO` unset or set it to `false`. Production cookies require HTTPS. Root metadata already sets `noindex, nofollow`. Review Supabase Auth URLs once the staging domain is known.
+**Manually verified by the project owner on December 15, 2026**
+
+- The Vercel deployment works at [skillora.cc](https://skillora.cc). Spaceship manages DNS.
+- Resend verified the custom domain. Supabase SMTP sends from `noreply@skillora.cc`. The Supabase Site URL and Redirect URLs were updated.
+- Existing accounts can log in on the custom domain. New users receive signup verification emails.
+
+`npm run build` passed on Node 24.19.0. Set `SUPABASE_URL` (HTTPS) and `SUPABASE_PUBLISHABLE_KEY`. Leave `SKILLORA_DEMO` unset or set it to `false`. Production cookies require HTTPS. Root metadata already sets `noindex, nofollow`.
 
 ## Local setup
 
@@ -25,11 +31,11 @@ Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev` an
 
 ## Hosted authentication
 
-**Manually verified by the project owner.** Hosted Supabase is connected, both migrations applied, environment variables and Auth URLs configured, email sign-in and confirmation enabled, and Resend SMTP and both branded emails configured. Existing-account login, the student role, profile editing, recovery email delivery, recovery code verification and rejection of the current password all worked.
+**Previously verified by the project owner on December 14.** Hosted Supabase is connected, both migrations applied, environment variables and Auth URLs configured, email sign-in and confirmation enabled, and Resend SMTP and both branded emails configured. Existing-account login, the student role, profile editing, recovery email delivery, recovery code verification and rejection of the current password all worked.
 
-**Read-only configuration checks.** Signup and email confirmation are enabled. Both dark/orange HTML templates and subjects match the hosted copies exactly. No hosted settings or data changed during validation. The limits below were inspected, without triggering throttling or waiting for expiry.
+**Read-only configuration checks on December 14.** Signup and email confirmation are enabled. Both dark/orange HTML templates and subjects match the hosted copies exactly. No hosted settings or data changed during validation. The limits below were inspected, without triggering throttling or waiting for expiry.
 
-| Setting | Hosted development | Local Supabase |
+| Setting | Hosted on December 14 | Local Supabase |
 | --- | --- | --- |
 | Email code length / expiry | 8 digits / 60 minutes | 8 digits / 15 minutes |
 | Minimum interval between sends | 60 seconds | 60 seconds |
@@ -38,11 +44,11 @@ Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev` an
 | Sign-ins and signups per IP / 5 minutes | 30 | 30 |
 | Token verifications per IP / 5 minutes | 30 | 30 |
 
-**Before public launch.** Replace `onboarding@resend.dev` with a verified sender domain and replace loopback Auth URLs. Skillora requires 10–128 characters for new passwords. Direct Auth requests can bypass that minimum. Align the hosted minimum and review the longer code lifetime. CAPTCHA and leaked-password detection are off. Review abuse protection and rate limits because server actions can share an outbound IP.
+**Before public launch.** Skillora requires 10–128 characters for new passwords. Direct Auth requests can bypass that minimum. Align the hosted minimum and review the longer code lifetime. CAPTCHA and leaked-password detection are off. Review abuse protection and rate limits because server actions can share an outbound IP.
 
 ### Pending manual checks on hosted Supabase
 
-- [ ] Sign up with a fresh inbox allowed by the development sender. Enter the emailed 8-digit code and confirm the student account opens.
+- [ ] For a new signup, enter the emailed 8-digit code and confirm the student account opens.
 - [ ] Request a recovery code, set a different password of 10–128 characters, then verify the old password fails and the new one works. Request a fresh code after a rejected password.
 
 ## Local validation and limits
