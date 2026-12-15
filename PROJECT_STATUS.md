@@ -1,28 +1,26 @@
 # Skillora project status
 
-**Phase 1 complete · December 14, 2026.** Stop here until Phase 2 is explicitly authorized. Nothing has been deployed.
+**Phase 2 implemented · December 14, 2026.** Stop before Phase 3. No deployment, external database changes or live emails.
 
-## Run locally
+## Local setup
 
-Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev`. Open [localhost:3000](http://localhost:3000). No credentials are required.
+Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev` and open [localhost:3000](http://localhost:3000).
 
-## Implemented
+- With no Supabase settings, development shows the 13-course sample catalog with disabled account forms. Production defaults to an empty catalog. `SKILLORA_DEMO=false` disables samples, and `true` explicitly opts into a local demo build. Never enable it for a public deployment.
+- For local Supabase, use Docker and the Supabase CLI. Run `supabase start` from the repository, then `supabase status` for the API URL, publishable key and email inbox. Copy `.env.example` to `.env.local`, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` and restart Next.js. Use the sb_publishable_ key, never a secret or service-role key. Partial or invalid settings disable access and never load samples.
+- For a hosted test project, apply both files in `supabase/migrations` in order. Set the Auth Site URL to the app origin, enable email confirmations, and install the confirmation and recovery templates from `supabase/templates` with one-time codes. Match `supabase/config.toml` for password length, expiry and rate limits. Configure SMTP for real delivery.
+- Migrations seed categories only. A new database has no courses. Catalog rows require an instructor role and a separate public instructor profile. Optional cover and avatar paths are relative to a public `course-assets` bucket. Omit them to use local fallbacks. Never store private media in this bucket or `public/demo`.
 
-- Next.js App Router, React, strict TypeScript, Tailwind, scoped CSS, Lucide and locally served Inter. Global tokens live in `app/globals.css`. The original Skillora mark is in `app/icon.svg`.
-- `AppShell` provides search (⌘/Ctrl+K), breadcrumb navigation, compact and expanded sidebar, mobile navigation, categories and settings. Theme and sidebar cookies are presentation preferences only.
-- `/` serves featured slides, category filters, course collections and featured instructors. Shared components include `Featured`, `CategoryRail` and `CourseCard`.
-- `/explore` has URL-based search, filters, sorting and incremental results. `lib/discovery.ts` handles parsing and matching. Discovery routes share a loading skeleton.
-- `/courses/[slug]` shows course details, instructor, sample price and ratings, curriculum, share links, previews when available and related courses.
-- `/learn/cinematic-travel-photography` shows the learning layout. The native player and curriculum switch between two original silent 20-second examples using `?lesson=1` or `?lesson=2`. Locked lessons cannot be selected. Notes provide text alternatives. Discussion is marked unavailable. Suggested courses use compact cards.
-- Empty, missing-page, player error and route error states. Demo pages request no indexing.
+## Architecture and routes
 
-## Data and limits
+- Next.js App Router, React, strict TypeScript, Tailwind, scoped CSS, Lucide, local Inter. Tokens in `app/globals.css`, mark in `app/icon.svg`. `AppShell` handles theme, navigation, search and account links.
+- `/`, `/explore`, `/courses/[slug]` share `lib/catalog.ts`, `Featured`, `CategoryRail` and `CourseCard`. The anonymous Supabase client reads published curriculum metadata under RLS. Empty and unavailable states are distinct. Ratings and activity-based sorts are demo-only.
+- `/signup`, `/verify-email`, `/login`, `/forgot-password` and `/reset-password` share `AuthForm` and validated server actions. Recovery uses a request-only session. `proxy.ts` refreshes HTTP-only cookies. `lib/auth/session.ts` rechecks identity with Auth and reads roles from PostgreSQL.
+- `/account` requires verified identity. Users can edit their own display name and log out. Triggers provision and backfill profiles and student membership. Instructor and admin roles require trusted database assignment. No application role can change memberships or write catalog entries.
+- `/learn/cinematic-travel-photography` remains an isolated demo with two public clips, curriculum, suggestions and sharing. Database courses expose no playback credentials. No enrollment, payment, saved progress or discussions.
 
-- Server-side catalog access is isolated in `lib/catalog.ts`. The 13 fictional courses, profiles, metrics and prices in `lib/demo` are enabled by default only in development. Use `SKILLORA_DEMO=false` for an empty catalog. Production defaults to empty. Only an explicit `SKILLORA_DEMO=true` enables a local production-mode demo. See `.env.example`.
-- All artwork and sample clips in `public/demo` are public development assets. Never place paid content there. There is no authentication, database, paid media, checkout, enrollment, saved learning progress or community activity.
-- The supplied attachment contained only text. The UI follows the written visual direction. Screenshot fidelity could not be compared. Browser verification covered Chromium, not physical devices or Safari.
+## Validation and limits
 
-## Verification and next work
-
-- `npm test` (8 tests), `npm run lint`, `npm run typecheck`, `npm run build`. Manual release checks include a default production run and an explicit demo run, Chrome interactions, 44 route/width combinations from 320 to 1920 px and 15 axe-core scans.
-- Phase 2 requires Supabase configuration, migrations, RLS, authentication and verified role/profile access, then replacing fixtures with a database-backed catalog. Cloudflare Stream and Stripe Connect test mode belong to later phases. No external services are configured.
+- Passed `npm test` (15 tests), `npm run lint`, `npm run typecheck`, `npm run build` and the transactional `supabase/tests/phase2.sql` suite in embedded PostgreSQL with a simulated Auth schema. To repeat the policy suite against an isolated migrated Supabase database, run `psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase2.sql` as postgres.
+- Chrome checks covered account journeys, failed verification, recovery, sign-out, access controls, outages, catalog isolation, accessibility and responsive layouts. The browser used local Auth and REST test doubles with PostgreSQL-derived catalog data. Hosted Supabase and real email delivery remain unverified. Discovery still filters the published catalog in memory.
+- Next, verify the configured test project and email delivery. Phase 3 requires explicit direction for Instructor Studio, course creation, uploads and moderation. Cloudflare Stream and Stripe Connect remain deferred.

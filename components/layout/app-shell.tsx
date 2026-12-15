@@ -15,6 +15,8 @@ import { Dialog } from "@/components/ui/dialog";
 import styles from "./shell.module.css";
 
 type Props = {
+  mode: "supabase" | "demo" | "unconfigured";
+  displayName?: string;
   initialTheme: "light" | "dark";
   initialCompact: boolean;
   instructors: Instructor[];
@@ -44,7 +46,7 @@ function Brand() {
   );
 }
 
-export function AppShell({ initialTheme, initialCompact, instructors, titles, previewSlug, children }: Props) {
+export function AppShell({ mode, displayName, initialTheme, initialCompact, instructors, titles, previewSlug, children }: Props) {
   const [theme, setTheme] = useState(initialTheme);
   const [compact, setCompact] = useState(initialCompact);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -55,10 +57,15 @@ export function AppShell({ initialTheme, initialCompact, instructors, titles, pr
   const router = useRouter();
   const [, route, slug] = pathname.split("/");
   const title = Object.hasOwn(titles, slug) ? titles[slug] : "";
-  const crumb = route === "learn" ? "Learning preview" : route === "courses" ? "Courses" : route === "explore" ? "Explore" : "Home";
+  const labels: Record<string, string> = {
+    learn: "Learning preview", courses: "Courses", explore: "Explore", account: "My account",
+    login: "Log in", signup: "Sign up", "verify-email": "Verify email", "forgot-password": "Password help",
+    "reset-password": "Reset password",
+  };
+  const crumb = Object.hasOwn(labels, route) ? labels[route] : "Home";
   const learningLink = `/learn/${previewSlug}`;
   const selection = route === "explore" ? params.toString() : "";
-  const demo = instructors.length > 0;
+  const demo = mode === "demo";
 
   function toggleTheme() {
     const value = theme === "dark" ? "light" : "dark";
@@ -120,20 +127,20 @@ export function AppShell({ initialTheme, initialCompact, instructors, titles, pr
       )}
       <div className={styles.group}>
         <h2>Discover</h2>
-        {collections.map(({ name, icon: Icon, param }) => (
+        {collections.filter(c => demo || !["sort=trending", "sort=rated"].includes(c.param)).map(({ name, icon: Icon, param }) => (
           <Link key={name} className={styles.item} href={`/explore?${param}`} aria-label={name} title={name}
             aria-current={selection === param ? "page" : undefined}>
             <Icon size={20} /><span>{name}</span>
           </Link>
         ))}
       </div>
-      {demo && (
+      {instructors.length > 0 && (
         <div className={`${styles.group} ${styles.instructors}`}>
           <h2>Instructors</h2>
           {instructors.slice(0, 3).map(instructorLink)}
-          <button className={styles.item} aria-label="Show all instructors" title="All instructors" onClick={() => setPanel("instructors")}>
+          {instructors.length > 3 && <button className={styles.item} aria-label="Show all instructors" title="All instructors" onClick={() => setPanel("instructors")}>
             {compact ? <GraduationCap size={21} /> : <ChevronDown size={18} />}<span>Show all</span>
-          </button>
+          </button>}
         </div>
       )}
     </nav>
@@ -161,8 +168,9 @@ export function AppShell({ initialTheme, initialCompact, instructors, titles, pr
             <><Link href={route === "learn" ? `/courses/${slug}` : "/explore"}>{route === "learn" ? "Course" : crumb}</Link>
               <ChevronRight size={15} /><span title={title}>{title}</span></>
           ) : <span>{crumb}</span>}
+          {demo && <small className={styles.demo}>Demo</small>}
         </nav>
-        <div className={styles.mobileBrand}><Brand /></div>
+        <div className={styles.mobileBrand}><Brand />{demo && <small className={styles.demo}>Demo</small>}</div>
         <form role="search" className={styles.search} onSubmit={event => {
           event.preventDefault();
           const query = search.current!.value.trim();
@@ -186,23 +194,40 @@ export function AppShell({ initialTheme, initialCompact, instructors, titles, pr
             {theme === "dark" ? <Sun size={21} /> : <Moon size={20} />}
           </button>
           <i />
-          <button className={styles.account} aria-label={demo ? "Demo mode settings" : "Display settings"}
-            onClick={() => setPanel("settings")}>
-            {demo ? <><span>Demo<span> mode</span></span><Avatar instructor={instructors.at(-1)!} size={35} /><ChevronDown size={15} /></> : <Settings size={20} />}
-          </button>
+          {displayName ? (
+            <Link href="/account" className={styles.account} aria-label="My account" title={displayName}>
+              <span className={styles.initial}>{Array.from(displayName)[0].toUpperCase()}</span>
+              <ChevronRight size={16} />
+            </Link>
+          ) : mode !== "unconfigured" ? (
+            <div className={styles.authLinks}>
+              <Link href="/login">Log in</Link>
+              <Link className="btn btn-primary" href="/signup">Sign up</Link>
+            </div>
+          ) : (
+            <button className={styles.account} aria-label="Display settings" onClick={() => setPanel("settings")}>
+              <Settings size={20} />
+            </button>
+          )}
         </div>
       </header>
       <main id="content" tabIndex={-1}>{children}</main>
       <nav className={styles.bottom} aria-label="Mobile">
         <Link href="/" aria-current={!route ? "page" : undefined}><House />Home</Link>
         <Link href="/explore" aria-current={route === "explore" ? "page" : undefined}><Compass />Explore</Link>
+        {displayName && <Link href="/account" aria-current={route === "account" ? "page" : undefined}><GraduationCap />Account</Link>}
         {previewSlug && <Link href={learningLink} aria-current={route === "learn" ? "page" : undefined}><CirclePlay />Preview</Link>}
         <button onClick={() => setPanel("navigation")}><Menu />Menu</button>
       </nav>
       {panel && (
         <Dialog key={panel} title={{ settings: "Settings", categories: "Categories", navigation: "Menu", instructors: "Instructors" }[panel]}
           close={() => setPanel(null)}>
-          {panel === "navigation" && <div onClick={event => { if ((event.target as Element).closest("a")) setPanel(null); }}>{navigation}</div>}
+          {panel === "navigation" && (
+            <div onClick={event => { if ((event.target as Element).closest("a")) setPanel(null); }}>
+              {navigation}
+              <button className={styles.item} onClick={() => setPanel("settings")}><Settings size={20} />Settings</button>
+            </div>
+          )}
           {panel === "categories" && categories.map(category => (
             <Link className={styles.item} key={category} href={`/explore?category=${encodeURIComponent(category)}`} onClick={() => setPanel(null)}>
               {category}<ChevronRight className={styles.trailing} size={16} />

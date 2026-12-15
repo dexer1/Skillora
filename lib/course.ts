@@ -8,7 +8,7 @@ export const levels = ["Beginner", "Intermediate", "Advanced"] as const;
 export type Category = typeof categories[number];
 export type Level = typeof levels[number];
 
-export type Instructor = { name: string; avatar: string; specialty: string };
+export type Instructor = { name: string; avatar: string | null; specialty: string };
 export type Lesson = {
   title: string;
   seconds: number;
@@ -31,8 +31,8 @@ export type Course = {
   rating: number | null;
   ratingCount: number;
   published: string;
-  popularity: number;
-  trending: number;
+  popularity: number | null;
+  trending: number | null;
   featured?: number;
   objectives: string[];
   requirement: string;
@@ -44,6 +44,12 @@ export type Course = {
 
 export const previewLesson = (course: Course) =>
   course.sections.flatMap(section => section.lessons).find(lesson => lesson.preview);
+
+export const fallbackCover = "/icon.svg";
+
+export function lessonCountLabel(count: number) {
+  return `${count} ${count === 1 ? "lesson" : "lessons"}`;
+}
 
 export function duration(seconds: number) {
   const totalMinutes = Math.ceil(seconds / 60);

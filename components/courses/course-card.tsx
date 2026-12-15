@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { duration, price, type Course } from "@/lib/course";
+import { duration, lessonCountLabel, price, type Course } from "@/lib/course";
+import { CourseCover } from "./course-cover";
 import styles from "./course-card.module.css";
 
 type CardProps = {
@@ -19,11 +19,12 @@ export function CourseCard({ course, variant = "standard", eager = false }: Card
     <Link className={`${styles.card} ${compact ? styles.compact : ""}`}
       href={`/courses/${course.slug}`}>
       <div className={styles.cover}>
-        <Image alt="" src={image} fill className="object-cover object-[78%_center]"
-          unoptimized loading={eager ? "eager" : "lazy"} />
-        <span className={styles.time}>
-          {detailed && `${course.lessonCount} lessons · `}{duration(course.durationSeconds)}
-        </span>
+        <CourseCover src={image} className="object-cover object-[78%_center]" eager={eager} />
+        {course.lessonCount > 0 && (
+          <span className={styles.time}>
+            {detailed && `${lessonCountLabel(course.lessonCount)} · `}{duration(course.durationSeconds)}
+          </span>
+        )}
       </div>
       <div className={styles.body}>
         {detailed && <p className="mb-1.5 text-xs text-secondary">{course.category} · {course.level}</p>}
@@ -42,7 +43,7 @@ export function CourseCard({ course, variant = "standard", eager = false }: Card
           )}
           <strong className={priceCents === 0 ? "text-(--success)" : ""}>{price(priceCents)}</strong>
         </div>
-        {!detailed && <span className="sr-only">{course.category}, {course.level}, {course.lessonCount} lessons</span>}
+        {!detailed && <span className="sr-only">{course.category}, {course.level}, {lessonCountLabel(course.lessonCount)}</span>}
       </div>
     </Link>
   );

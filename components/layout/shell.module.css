@@ -192,3 +192,44 @@
 @media (max-width: 370px) {
   .account span span { display: none; }
 }
+.authLinks { display: flex; align-items: center; font-weight: 580; gap: 18px; white-space: nowrap; font-size: .85rem; }
+.authLinks a:first-child:hover { color: var(--accent-text); }
+.authLinks > a:last-child { padding: 0 15px; min-height: 38px; }
+.account .initial {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--active);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  font-size: .95rem;
+  margin: 0;
+}
+.demo {
+  color: var(--secondary);
+  background: var(--surface);
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: .69rem;
+  letter-spacing: .01em;
+  font-weight: 500;
+}
+.mobileBrand { align-items: center; gap: 7px; }
+@media (max-width: 760px) {
+  .authLinks { gap: 10px; font-size: .79rem; margin-left: 5px; }
+  .authLinks > a:last-child { padding: 0 11px; min-height: 36px; }
+  .mobileBrand .demo { background: transparent; padding: 0; font-size: .625rem; }
+}
+@media (max-width: 410px) {
+  .mobileBrand .brand { font-size: 1.1rem; gap: 3px; }
+  .mobileBrand .brand img { width: 23px; }
+  .controls .mobileSearch { width: 34px; }
+  .controls > button:nth-child(2) { width: 34px; }
+  .authLinks { gap: 8px; }
+  .authLinks > a:last-child { padding: 0 9px; }
+}
+@media (max-width: 360px) {
+  .mobileBrand { flex-direction: column; align-items: flex-start; gap: 0; }
+  .mobileBrand .demo { margin-top: -17px; margin-left: 27px; }
+}

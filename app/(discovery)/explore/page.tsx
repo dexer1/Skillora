@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ChevronDown, SearchX, X } from "lucide-react";
 import { CourseCard } from "@/components/courses/course-card";
+import { CatalogUnavailable } from "@/components/courses/catalog-unavailable";
 import { CategoryRail } from "@/components/courses/category-rail";
-import { getCatalog } from "@/lib/catalog";
-import { discover, durations, exploreHref, readFilters, type SearchParams } from "@/lib/discovery";
+import { getCatalogState } from "@/lib/catalog";
+import { catalogFilters, discover, durations, exploreHref, type SearchParams } from "@/lib/discovery";
 import { ExploreControls } from "./controls";
 import styles from "./explore.module.css";
 
@@ -23,8 +24,9 @@ function filterLabel(key: string, value: string) {
 }
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const [courses, raw] = await Promise.all([getCatalog(), searchParams]);
-  const params = readFilters(raw);
+  const [{ courses, demo, unavailable }, raw] = await Promise.all([getCatalogState(), searchParams]);
+  if (unavailable) return <CatalogUnavailable />;
+  const params = catalogFilters(raw, demo);
   const matches = discover(courses, params);
   const page = Number(params.page ?? 1);
   const visible = matches.slice(0, page * pageSize);
@@ -42,6 +44,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         </div>
         {courses.length > 0 && (
           <ExploreControls
+            demo={demo}
             params={params}
             filterCount={count}
             topics={courses.map(({ category, subcategory }) => ({ category, subcategory }))}

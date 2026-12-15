@@ -6,7 +6,7 @@
 .heading a { color: var(--secondary); gap: 7px; font-size: .83rem; font-weight: 500; flex-shrink: 0; padding-block: 5px; }
 .heading a:hover { color: var(--accent-text); }
 @container content (705px <= width < 970px) {
-  .row > :last-child { display: none; }
+  .row > :nth-child(4) { display: none; }
 }
 @container content (width < 705px) {
   .categories { margin-top: 20px; }

@@ -1,12 +1,16 @@
 import { categories, levels, type Course } from "./course.ts";
 
+export const publicSorts = {
+  newest: "Newest",
+  low: "Price low to high",
+  high: "Price high to low",
+};
+
 export const sorts = {
   popular: "Most popular",
   trending: "Trending",
   rated: "Highest rated",
-  newest: "Newest",
-  low: "Price low to high",
-  high: "Price high to low",
+  ...publicSorts,
 };
 
 export const durations = {
@@ -46,6 +50,16 @@ export function readFilters(raw: SearchParams) {
   return Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
 }
 
+// Ignore old demo URLs that depend on ratings or activity we don't have yet.
+export function catalogFilters(raw: SearchParams, demo: boolean) {
+  const filters = readFilters(raw);
+  if (!demo) {
+    if (!Object.hasOwn(publicSorts, filters.sort)) filters.sort = "newest";
+    delete filters.rating;
+  }
+  return filters;
+}
+
 export function exploreHref(params: Record<string, string>, updates: Record<string, string> = {}) {
   const query = new URLSearchParams(params);
   query.delete("page");
@@ -59,8 +73,8 @@ export function exploreHref(params: Record<string, string>, updates: Record<stri
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 const compare: Record<keyof typeof sorts, (a: Course, b: Course) => number> = {
-  popular: (a, b) => b.popularity - a.popularity,
-  trending: (a, b) => b.trending - a.trending,
+  popular: (a, b) => (b.popularity ?? 0) - (a.popularity ?? 0),
+  trending: (a, b) => (b.trending ?? 0) - (a.trending ?? 0),
   rated: (a, b) => (b.rating ?? 0) - (a.rating ?? 0) || b.ratingCount - a.ratingCount,
   newest: (a, b) => b.published.localeCompare(a.published),
   low: (a, b) => a.priceCents - b.priceCents,

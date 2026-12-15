@@ -4,10 +4,11 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDownWideNarrow, ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import { categories, levels } from "@/lib/course";
-import { durations, exploreHref, ratings, sorts } from "@/lib/discovery";
+import { durations, exploreHref, publicSorts, ratings, sorts } from "@/lib/discovery";
 import styles from "./explore.module.css";
 
 type ControlsProps = {
+  demo: boolean;
   params: Record<string, string>;
   topics: { category: string; subcategory: string }[];
   languages: string[];
@@ -19,12 +20,12 @@ function choices(values: readonly string[]) {
   return Object.fromEntries(values.map(value => [value, value]));
 }
 
-export function ExploreControls({ params, topics, languages, instructors, filterCount }: ControlsProps) {
+export function ExploreControls({ demo, params, topics, languages, instructors, filterCount }: ControlsProps) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(params);
   const subcategories = topics
-    .filter(topic => !draft.category || topic.category === draft.category)
+    .filter(topic => topic.subcategory && (!draft.category || topic.category === draft.category))
     .map(topic => topic.subcategory)
     .sort();
 
@@ -62,7 +63,7 @@ export function ExploreControls({ params, topics, languages, instructors, filter
           value={params.sort ?? "popular"}
           onChange={event => router.push(exploreHref(params, { sort: event.target.value }), { scroll: false })}
         >
-          {Object.entries(sorts).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+          {Object.entries(demo ? sorts : publicSorts).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select>
         <ChevronDown aria-hidden size={16} />
       </label>
@@ -106,11 +107,11 @@ export function ExploreControls({ params, topics, languages, instructors, filter
           </header>
           <div className={styles.fields}>
             {select("category", "Category", choices(categories))}
-            {select("subcategory", "Subcategory", choices(subcategories))}
+            {subcategories.length > 0 && select("subcategory", "Subcategory", choices(subcategories))}
             {select("level", "Difficulty", choices(levels))}
             {select("language", "Language", choices(languages))}
             {select("duration", "Duration", durations)}
-            {select("rating", "Rating", Object.fromEntries(ratings.map(n => [n, `${n}+ stars`])))}
+            {demo && select("rating", "Rating", Object.fromEntries(ratings.map(n => [n, `${n}+ stars`])))}
             {select("instructor", "Instructor", choices(instructors))}
             {select("price", "Price", { free: "Free", paid: "Paid" })}
             {draft.price !== "free" && ["min", "max"].map(key => (

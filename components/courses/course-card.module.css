@@ -22,7 +22,7 @@
   color: var(--white);
   border-radius: 6px;
 }
-.body { display: flex; flex: 1; flex-direction: column; padding: 15px 16px 14px; }
+.body { display: flex; flex: 1; flex-direction: column; padding: 15px 16px 14px; overflow-wrap: anywhere; }
 .body h3 { font-weight: 620; font-size: 1rem; letter-spacing: -.026em; line-height: 1.35; }
 .byline, .facts, .rating { display: flex; align-items: center; }
 .byline { margin-top: 9px; font-size: .8125rem; color: var(--secondary); gap: 8px; }
