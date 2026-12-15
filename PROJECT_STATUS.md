@@ -2,6 +2,10 @@
 
 **Phase 2 finalized · December 14, 2026.** Hosted integration is configured for development. Two live checks remain below. No deployment, payments or Phase 3 work.
 
+## Vercel staging
+
+Ready for manual import from `main` with the native Next.js defaults. `npm run build` passed on Node 24.19.0. Set `SUPABASE_URL` (HTTPS) and `SUPABASE_PUBLISHABLE_KEY`. Leave `SKILLORA_DEMO` unset or set it to `false`. Production cookies require HTTPS. Root metadata already sets `noindex, nofollow`. Review Supabase Auth URLs once the staging domain is known.
+
 ## Local setup
 
 Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev` and open [localhost:3000](http://localhost:3000).
