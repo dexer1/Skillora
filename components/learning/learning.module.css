@@ -1,0 +1,93 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 31cqi, 420px);
+  align-items: start;
+  gap: 24px clamp(22px, 2.2cqi, 36px);
+}
+.primary, .secondary { display: flex; flex-direction: column; min-width: 0; gap: 24px; }
+.main { scroll-margin-top: calc(var(--header) + 24px); }
+.player {
+  position: relative;
+  background: var(--ink);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+.player video { width: 100%; height: 100%; object-fit: cover; object-position: 78% center; }
+.play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(50px, 6cqi, 70px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  background: var(--accent);
+  border-radius: 50%;
+  padding-left: 4px;
+  box-shadow: 0 3px 25px var(--shadow);
+}
+.play:hover { background: var(--accent-hover); }
+.tags { display: flex; gap: 8px; margin-block: 21px 12px; }
+.tags a { background: var(--surface); padding: 5px 11px; font-size: 12px; font-weight: 520; border-radius: 20px; color: var(--secondary); }
+.tags a:first-child { background: var(--active); color: var(--accent-text); }
+.tags a:hover { text-decoration: underline; }
+.main h1 { font-size: clamp(23px, 2.25cqi, 34px); font-weight: 660; letter-spacing: -.04em; line-height: 1.25; }
+.main h1 svg { display: inline; margin: 0 0 4px 9px; color: var(--muted); }
+.main h1 a:hover svg { color: var(--accent-text); }
+.subtitle { font-size: 1rem; color: var(--secondary); margin-top: 7px; letter-spacing: -.01em; }
+.notes { margin-top: 20px; padding: 18px 20px; background: var(--surface); border-radius: var(--radius); }
+.notes p { line-height: 1.65; color: var(--secondary); }
+.notes a { min-height: 37px; font-size: .82rem; padding-inline: 13px; gap: 6px; }
+.layout h2 { font-size: 1.15rem; letter-spacing: -.025em; }
+.curriculum {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: auto;
+  max-height: max(530px, 75vh);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.intro { padding: 19px 18px 17px; }
+.progress { margin-top: 11px; height: 5px; border-radius: 4px; background: var(--line); }
+.progress div { border-radius: inherit; height: 100%; background: var(--accent); }
+.curriculum details { border-top: 1px solid var(--line); }
+.curriculum summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  font-size: .85rem;
+  font-weight: 590;
+  padding: 17px 18px;
+  gap: 11px;
+}
+.curriculum summary::-webkit-details-marker { display: none; }
+.curriculum summary:focus-visible, .lesson:focus-visible { outline-offset: -3px; }
+.curriculum details[open] summary svg { transform: rotate(180deg); }
+.curriculum ol { padding: 0 8px 10px; }
+.lesson { position: relative; padding: 10px; display: flex; gap: 12px; align-items: center; font-size: .8rem; font-weight: 540; line-height: 1.4; border-radius: 11px; }
+div.lesson { color: var(--secondary); }
+a.lesson:hover, .curriculum summary:hover { background: var(--hover); }
+a.lesson[aria-current] { background: var(--active); color: var(--accent-text); }
+.thumbnail { position: relative; display: grid; place-items: center; width: 27%; aspect-ratio: 16 / 10; border-radius: 7px; overflow: hidden; background: var(--ink); }
+.lesson[aria-current] img, div.lesson img { opacity: .5; }
+.thumbnail svg { position: relative; color: var(--white); }
+.suggestions { display: grid; gap: 16px; }
+.discussion { padding-top: 24px; border-top: 1px solid var(--border); }
+.discussion h2 { display: flex; align-items: center; gap: 10px; }
+@container content (width < 870px) {
+  .layout { display: flex; flex-direction: column; align-items: stretch; }
+  .primary, .secondary { display: contents; }
+  .curriculum { max-height: none; }
+  .discussion { order: 2; }
+  .suggestions { order: 3; }
+  .thumbnail { max-width: 96px; }
+  .suggestions { max-width: 460px; }
+}
+@media (max-width: 560px) {
+  .player { margin: -14px calc(-1 * var(--gutter)) 0; border-radius: 0; }
+  .tags { margin-top: 16px; }
+  .notes { padding: 15px; }
+}

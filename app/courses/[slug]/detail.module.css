@@ -1,0 +1,111 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 34cqw, 440px);
+  align-items: start;
+  gap: 28px clamp(32px, 5cqw, 80px);
+}
+
+.intro { padding-top: 4px; }
+.intro h1 {
+  margin: 18px 0 12px;
+  font-size: clamp(30px, 3.4cqw, 42px);
+  font-weight: 680;
+  letter-spacing: -.045em;
+  line-height: 1.14;
+}
+.intro > p { font-size: clamp(16px, 1.5cqw, 18px); }
+.category {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--active);
+  color: var(--accent-text);
+}
+.category:hover { text-decoration: underline; }
+
+.panel {
+  grid-area: 1 / 2 / span 2;
+  position: sticky;
+  top: calc(var(--header) + 24px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: clip;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 8px;
+  margin-top: 22px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.body {
+  display: grid;
+  gap: 30px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+  line-height: 1.6;
+}
+.objectives {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 12px 22px;
+  margin-top: 16px;
+}
+.curriculum { scroll-margin-top: calc(var(--header) + 24px); }
+.curriculum details {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+}
+.curriculum details + details { margin-top: 8px; }
+.curriculum summary, .lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 11px;
+}
+.curriculum summary { font-weight: 600; list-style: none; }
+.curriculum summary::-webkit-details-marker { display: none; }
+.curriculum summary:hover, .curriculum a:hover { background: var(--hover); }
+.curriculum summary svg { transition: transform .16s; }
+.curriculum details[open] summary svg { transform: rotate(180deg); }
+.curriculum ol {
+  margin-inline: 16px;
+  padding-block: 6px;
+  border-top: 1px solid var(--line);
+}
+.lesson {
+  padding: 11px 8px;
+  margin-inline: -8px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.curriculum a { color: var(--accent-text); }
+
+@media (max-height: 720px) {
+  .panel { position: static; }
+}
+@container content (width < 810px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .panel {
+    grid-area: auto;
+    position: static;
+  }
+  .body { padding-top: 0; border-top: none; gap: 24px; }
+  .intro h1 { margin-top: 14px; }
+}
+@container content (width < 440px) {
+  .curriculum summary, .lesson { gap: 8px; }
+  .facts { font-size: 12px; }
+}
