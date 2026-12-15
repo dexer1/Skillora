@@ -1,6 +1,6 @@
 # Skillora project status
 
-**Phase 2 implemented · December 14, 2026.** Stop before Phase 3. No deployment, external database changes or live emails.
+**Phase 2 finalized · December 14, 2026.** Hosted integration is configured for development. Two live checks remain below. No deployment, payments or Phase 3 work.
 
 ## Local setup
 
@@ -8,7 +8,7 @@ Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev` an
 
 - With no Supabase settings, development shows the 13-course sample catalog with disabled account forms. Production defaults to an empty catalog. `SKILLORA_DEMO=false` disables samples, and `true` explicitly opts into a local demo build. Never enable it for a public deployment.
 - For local Supabase, use Docker and the Supabase CLI. Run `supabase start` from the repository, then `supabase status` for the API URL, publishable key and email inbox. Copy `.env.example` to `.env.local`, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` and restart Next.js. Use the sb_publishable_ key, never a secret or service-role key. Partial or invalid settings disable access and never load samples.
-- For a hosted test project, apply both files in `supabase/migrations` in order. Set the Auth Site URL to the app origin, enable email confirmations, and install the confirmation and recovery templates from `supabase/templates` with one-time codes. Match `supabase/config.toml` for password length, expiry and rate limits. Configure SMTP for real delivery.
+- For a new hosted test project, apply both files in `supabase/migrations` in order. Set Auth URLs for the app, enable email confirmations and configure SMTP. Use the subjects from `supabase/config.toml` and the HTML from `supabase/templates`. Review the settings below before changing a hosted project.
 - Migrations seed categories only. A new database has no courses. Catalog rows require an instructor role and a separate public instructor profile. Optional cover and avatar paths are relative to a public `course-assets` bucket. Omit them to use local fallbacks. Never store private media in this bucket or `public/demo`.
 
 ## Architecture and routes
@@ -19,8 +19,31 @@ Use Node 22.13+ and npm. Run `npm ci` on a fresh checkout, then `npm run dev` an
 - `/account` requires verified identity. Users can edit their own display name and log out. Triggers provision and backfill profiles and student membership. Instructor and admin roles require trusted database assignment. No application role can change memberships or write catalog entries.
 - `/learn/cinematic-travel-photography` remains an isolated demo with two public clips, curriculum, suggestions and sharing. Database courses expose no playback credentials. No enrollment, payment, saved progress or discussions.
 
-## Validation and limits
+## Hosted authentication
 
-- Passed `npm test` (15 tests), `npm run lint`, `npm run typecheck`, `npm run build` and the transactional `supabase/tests/phase2.sql` suite in embedded PostgreSQL with a simulated Auth schema. To repeat the policy suite against an isolated migrated Supabase database, run `psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase2.sql` as postgres.
-- Chrome checks covered account journeys, failed verification, recovery, sign-out, access controls, outages, catalog isolation, accessibility and responsive layouts. The browser used local Auth and REST test doubles with PostgreSQL-derived catalog data. Hosted Supabase and real email delivery remain unverified. Discovery still filters the published catalog in memory.
-- Next, verify the configured test project and email delivery. Phase 3 requires explicit direction for Instructor Studio, course creation, uploads and moderation. Cloudflare Stream and Stripe Connect remain deferred.
+**Manually verified by the project owner.** Hosted Supabase is connected, both migrations applied, environment variables and Auth URLs configured, email sign-in and confirmation enabled, and Resend SMTP and both branded emails configured. Existing-account login, the student role, profile editing, recovery email delivery, recovery code verification and rejection of the current password all worked.
+
+**Read-only configuration checks.** Signup and email confirmation are enabled. Both dark/orange HTML templates and subjects match the hosted copies exactly. No hosted settings or data changed during validation. The limits below were inspected, without triggering throttling or waiting for expiry.
+
+| Setting | Hosted development | Local Supabase |
+| --- | --- | --- |
+| Email code length / expiry | 8 digits / 60 minutes | 8 digits / 15 minutes |
+| Minimum interval between sends | 60 seconds | 60 seconds |
+| Minimum password length | 6, no required character classes | 10 |
+| Auth emails per hour | 30 | 20 |
+| Sign-ins and signups per IP / 5 minutes | 30 | 30 |
+| Token verifications per IP / 5 minutes | 30 | 30 |
+
+**Before public launch.** Replace `onboarding@resend.dev` with a verified sender domain and replace loopback Auth URLs. Skillora requires 10–128 characters for new passwords. Direct Auth requests can bypass that minimum. Align the hosted minimum and review the longer code lifetime. CAPTCHA and leaked-password detection are off. Review abuse protection and rate limits because server actions can share an outbound IP.
+
+### Pending manual checks on hosted Supabase
+
+- [ ] Sign up with a fresh inbox allowed by the development sender. Enter the emailed 8-digit code and confirm the student account opens.
+- [ ] Request a recovery code, set a different password of 10–128 characters, then verify the old password fails and the new one works. Request a fresh code after a rejected password.
+
+## Local validation and limits
+
+- Passed `npm test` (16 tests), `npm run lint`, `npm run typecheck` and `npm run build`. Supabase CLI 3.6.0 validated `auth.email.enabled` without warnings. Top-level `auth.enable_signup` remains enabled.
+- Migrations, backfill and `supabase/tests/phase2.sql` passed in embedded PostgreSQL with simulated Auth. To repeat on an isolated migrated test database, run `psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/phase2.sql` as postgres.
+- Chrome passed signup, invalid codes, resend, profile access, sign-out, password rejection and retry, old/new login, outages, catalog isolation, accessibility and responsive layouts using local Auth and REST test doubles. No live email was sent by these tests.
+- Discovery filters the published catalog in memory. Instructor Studio, course creation, uploads, moderation, Cloudflare Stream and Stripe Connect remain deferred.

@@ -7,7 +7,7 @@ import { getMode } from "@/lib/config";
 import { getPublicClient } from "@/lib/supabase/public";
 import { getSessionClient, isAuthCookie } from "@/lib/supabase/server";
 import { requireViewer } from "./session";
-import { displayName, emailAddress, validCode, validNewPassword } from "./validation";
+import { displayName, emailAddress, otpLength, validCode, validNewPassword } from "./validation";
 
 export type AuthStep = "login" | "signup" | "verify-email" | "forgot-password" | "reset-password";
 export type AuthState = {
@@ -20,7 +20,7 @@ export type AuthState = {
 
 const unavailable = "Accounts are temporarily unavailable. Please try again later.";
 const invalidCode = "That code is invalid or has expired. Request a new code and try again.";
-const slowDown = "Too many attempts. Wait a minute before trying again.";
+const slowDown = "Too many attempts. Please try again later.";
 
 function failure(error: { status?: number }, fallback: string) {
   if (error.status === 429) return slowDown;
@@ -45,11 +45,18 @@ export async function submitAuth(_: AuthState, form: FormData): Promise<AuthStat
     return problem("Choose a password with 10–128 characters.");
   }
 
+  let revocationFailed = false;
   try {
     if (step === "signup") {
-      const { error } = await getPublicClient().auth.signUp({
+      const client = getPublicClient();
+      const { data, error } = await client.auth.signUp({
         email, password: String(password), options: { data: { display_name: name } },
       });
+      // Signup must require email confirmation, even if the provider settings drift.
+      if (data.session) {
+        await client.auth.signOut({ scope: "local" });
+        return problem(unavailable);
+      }
       if (error && error.code !== "user_already_exists" && error.code !== "email_exists") {
         return problem(failure(error, "Unable to create your account. Check your email and password."));
       }
@@ -81,17 +88,29 @@ export async function submitAuth(_: AuthState, form: FormData): Promise<AuthStat
         return { step: "verify-email", email };
       }
     } else {
-      if (!validCode(token)) return problem("Enter the numeric code from your email.");
+      if (!validCode(token)) return problem(`Enter the ${otpLength}-digit code from your email.`);
       // A recovery session lives only in this request. Never give it to the browser.
       const resetting = step === "reset-password";
       const client = resetting ? getPublicClient() : await getSessionClient(true);
       const { error, data } = await client.auth.verifyOtp({ email, token, type: resetting ? "recovery" : "email" });
       if (error) return problem(failure(error, invalidCode));
-      if (!data.session || !data.user?.email_confirmed_at) return problem(invalidCode);
+      if (!data.session || !data.user?.email_confirmed_at) {
+        if (!resetting) await clearSession();
+        if (data.session) await client.auth.signOut({ scope: "local" });
+        return problem(invalidCode);
+      }
       if (resetting) {
         const { error } = await client.auth.updateUser({ password: String(password) });
-        await client.auth.signOut({ scope: error ? "local" : "global" });
-        if (error) return problem(failure(error, "Choose a different password and request a new reset code."));
+        // Verification consumed the code, including when the password is rejected.
+        const revoked = await client.auth.signOut({ scope: error ? "local" : "global" })
+          .then(result => !result.error, () => false);
+        if (error) {
+          const reason = error.code === "same_password"
+            ? "Your new password must differ from your current one."
+            : failure(error, "Your password couldn’t be updated.");
+          return { step: "forgot-password", email, error: `${reason} Request a new code to retry.` };
+        }
+        revocationFailed = !revoked;
       }
     }
   } catch {
@@ -100,7 +119,7 @@ export async function submitAuth(_: AuthState, form: FormData): Promise<AuthStat
 
   if (step === "reset-password") {
     await clearSession();
-    redirect("/login?reset=success");
+    redirect(revocationFailed ? "/login?reset=check-sessions" : "/login?reset=success");
   }
   redirect("/account");
 }

@@ -18,7 +18,15 @@ export async function proxy(request: NextRequest) {
       for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
     },
   });
-  await client.auth.getClaims();
+  try {
+    await client.auth.getClaims();
+  } catch {
+    // Corrupt session data must not prevent access to public pages or login.
+    const stale = request.cookies.getAll().filter(c => isAuthCookie(c.name));
+    for (const { name } of stale) request.cookies.delete(name);
+    response = NextResponse.next({ request });
+    for (const { name } of stale) response.cookies.delete(name);
+  }
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

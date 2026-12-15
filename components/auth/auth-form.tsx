@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, MailCheck, UserRoundPlus } from "lucide-react";
 import { submitAuth, type AuthStep } from "@/lib/auth/actions";
+import { otpLength } from "@/lib/auth/validation";
 import styles from "./auth.module.css";
 
 const steps = {
@@ -14,7 +15,7 @@ const steps = {
   "reset-password": { title: "Reset your password", button: "Reset password", description: "Enter the code from your email and choose a new password." },
 };
 
-export function AuthForm({ initial, enabled, reset }: { initial: AuthStep; enabled: boolean; reset?: boolean }) {
+export function AuthForm({ initial, enabled, reset }: { initial: AuthStep; enabled: boolean; reset?: "success" | "check-sessions" }) {
   const [state, submit, pending] = useActionState(submitAuth, { step: initial });
   const [visible, setVisible] = useState(false);
   const { step, email, name, notice, error } = state;
@@ -31,7 +32,9 @@ export function AuthForm({ initial, enabled, reset }: { initial: AuthStep; enabl
       <h1 id="account-heading">{title}</h1>
       <p aria-live="polite" className={styles.description}>{notice || description}</p>
       {!enabled && <p className={styles.message}>Accounts are unavailable in this preview. Connect Supabase to enable authentication.</p>}
-      {reset && login && !error && <p role="status" className={styles.message}>Password updated. Log in with your new password.</p>}
+      {reset && login && !error && <p role="status" className={styles.message}>Password updated. Log in with your new password.
+        {reset === "check-sessions" && " We couldn’t confirm sign-out on other devices. Review those sessions."}
+      </p>}
       <form action={submit} key={step}>
         <input type="hidden" name="step" value={step} />
         <fieldset disabled={pending || !enabled} className={styles.fields}>
@@ -45,8 +48,8 @@ export function AuthForm({ initial, enabled, reset }: { initial: AuthStep; enabl
           </label>
           {(verify || recovery) && (
             <label>One-time code
-              <input name="code" autoComplete="one-time-code" inputMode="numeric" minLength={6} maxLength={10}
-                pattern="[0-9]{6,10}" required placeholder="Code from your email" />
+              <input name="code" autoComplete="one-time-code" inputMode="numeric" minLength={otpLength} maxLength={otpLength}
+                pattern={`[0-9]{${otpLength}}`} required placeholder={`${otpLength}-digit code`} />
             </label>
           )}
           {(signUp || login || recovery) && (

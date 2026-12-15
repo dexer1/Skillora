@@ -17,8 +17,10 @@ export function emailAddress(value: FormDataEntryValue | null) {
   return email.length <= 254 && /^[^@\s\p{Cc}]+@[^@\s\p{Cc}]+\.[^@\s\p{Cc}]+$/u.test(email) ? email : "";
 }
 
+export const otpLength = 8;
+
 export const validCode = (code: unknown): code is string =>
-  typeof code === "string" && /^\d{6,10}$/.test(code);
+  typeof code === "string" && code.length === otpLength && /^\d+$/.test(code);
 
 export const validNewPassword = (password: unknown): password is string =>
   typeof password === "string" && Array.from(password).length >= 10 && password.length <= 128;

@@ -25,16 +25,16 @@ sign_in_sign_ups = 30
 token_verifications = 30
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = true
 max_frequency = "1m"
 otp_length = 8
 otp_expiry = 900
 
 [auth.email.template.confirmation]
-subject = "Verify your Skillora email"
+subject = "Verify your email | Skillora"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Reset your Skillora password"
+subject = "Reset your password | Skillora"
 content_path = "./supabase/templates/recovery.html"
